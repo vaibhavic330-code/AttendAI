@@ -2,29 +2,33 @@
 import streamlit as st
 import httpx
 
-st.set_page_config(
-    page_title="SnapClass Connection Test",
-    layout="wide"
-)
+st.set_page_config(page_title="SnapClass API Test")
 
-st.title("SnapClass - Supabase Connection Test")
+st.title("SnapClass - Supabase API Test")
 
 try:
     url = st.secrets["SUPABASE_URL"].strip()
+    key = st.secrets["SUPABASE_KEY"].strip()
 
-    st.write("Testing Supabase connection...")
+    response = httpx.get(
+        f"{url}/rest/v1/",
+        headers={
+            "apikey": key,
+            "Authorization": f"Bearer {key}"
+        },
+        timeout=20
+    )
 
-    response = httpx.get(url, timeout=20)
-
-    st.success("Supabase hostname is reachable!")
     st.write("HTTP Status:", response.status_code)
+    st.code(response.text[:1000])
 
-except httpx.ConnectError as e:
-    st.error("Connection Error")
-    st.code(repr(e))
+    if response.status_code == 200:
+        st.success("Supabase REST API is reachable!")
+    elif response.status_code in (401, 403):
+        st.error("API key or permissions issue.")
+    else:
+        st.warning("Check the API response above.")
 
 except Exception as e:
-    st.error("Other Error")
+    st.error("Error")
     st.code(repr(e))
-
-st.stop()
