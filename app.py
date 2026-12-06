@@ -1,49 +1,30 @@
 
 import streamlit as st
+import httpx
 
-def main():
+st.set_page_config(
+    page_title="SnapClass Connection Test",
+    layout="wide"
+)
 
-    st.set_page_config(
-        page_title="SnapClass - Making Attendance faster using AI",
-        page_icon="https://i.ibb.co/YTYGn5qV/logo.png",
-        layout="wide"
-    )
+st.title("SnapClass - Supabase Connection Test")
 
-    # Initialize session state
-    if "login_type" not in st.session_state:
-        st.session_state["login_type"] = None
+try:
+    url = st.secrets["SUPABASE_URL"].strip()
 
-    # FRONTEND PREVIEW MODE
-    if st.session_state["login_type"] is None:
+    st.write("Testing Supabase connection...")
 
-        from src.screens.home_screen import home_screen
-        home_screen()
+    response = httpx.get(url, timeout=20)
 
-    elif st.session_state["login_type"] == "teacher":
+    st.success("Supabase hostname is reachable!")
+    st.write("HTTP Status:", response.status_code)
 
-        from src.screens.teacher_screen import teacher_screen
-        teacher_screen()
+except httpx.ConnectError as e:
+    st.error("Connection Error")
+    st.code(repr(e))
 
-    elif st.session_state["login_type"] == "student":
+except Exception as e:
+    st.error("Other Error")
+    st.code(repr(e))
 
-        from src.screens.student_screen import student_screen
-        student_screen()
-
-    # Auto enrollment only when needed
-    join_code = st.query_params.get("join-code")
-
-    if join_code:
-        if st.session_state.login_type != "student":
-            st.session_state.login_type = "student"
-            st.rerun()
-
-        if (
-            st.session_state.get("is_logged_in")
-            and st.session_state.get("user_role") == "student"
-        ):
-            from src.components.dialog_auto_enroll import auto_enroll_dialog
-            auto_enroll_dialog(join_code)
-
-
-if __name__ == "__main__":
-    main()
+st.stop()
